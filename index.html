@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N-Body Gravity Simulator</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#000; overflow:hidden; }
+canvas { display:block; width:100vw; height:100vh; }
+
+/* shared type */
+body { font-family:monospace; font-size:0.68rem; letter-spacing:0.07em; }
+
+#ui {
+  position:fixed; top:1.5rem; left:1.5rem;
+  color:rgba(180,140,255,0.6);
+  line-height:2; pointer-events:none;
+}
+#ui span { color:rgba(255,255,255,0.25); }
+
+/* top controls: body count and colour, stacked vertically */
+#top-controls {
+  position:fixed; top:1.5rem; right:1.5rem;
+  display:flex; flex-direction:column; gap:0.55rem;
+  align-items:flex-end;
+}
+
+.ctrl-row {
+  display:flex; align-items:center; gap:0.55rem;
+  color:rgba(180,140,255,0.55);
+}
+
+.ctrl-row label { white-space:nowrap; }
+
+.ctrl-row input[type=range] {
+  width:120px; accent-color:#9b6dff; cursor:pointer; vertical-align:middle;
+}
+
+.ctrl-row select {
+  background:#0a0a0f; color:rgba(180,140,255,0.8);
+  border:1px solid rgba(155,109,255,0.3);
+  font-family:monospace; font-size:0.68rem; letter-spacing:0.06em;
+  padding:0.15rem 0.4rem; border-radius:3px; cursor:pointer; outline:none;
+}
+.ctrl-row select option { background:#0a0a0f; }
+
+.ctrl-val {
+  color:rgba(155,109,255,0.7); min-width:52px; text-align:right;
+}
+
+/* pending changes hint */
+#pending-hint {
+  position:fixed; top:1.5rem; left:50%; transform:translateX(-50%);
+  color:rgba(180,140,255,0.45);
+  pointer-events:none;
+  opacity:0; transition:opacity 0.4s;
+}
+
+/* bottom controls */
+#bottom-controls {
+  position:fixed; bottom:1.5rem; right:1.5rem;
+  display:flex; align-items:center; gap:0.55rem;
+  color:rgba(180,140,255,0.55);
+}
+
+#hint {
+  position:fixed; bottom:1.5rem; left:1.5rem;
+  color:rgba(155,109,255,0.3);
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="ui">
+  N-BODY GRAVITY SIMULATOR<br>
+  <span>bodies </span><span id="bodycount">16,384</span>&nbsp;
+  <span>method </span>gpu ping-pong
+</div>
+
+<div id="top-controls">
+  <div class="ctrl-row">
+    <label for="bodyslider">bodies</label>
+    <input type="range" id="bodyslider" min="0" max="6" step="1" value="3">
+    <span class="ctrl-val" id="bodyval">16,384</span>
+  </div>
+  <div class="ctrl-row">
+    <label for="colourselect">colour</label>
+    <select id="colourselect"></select>
+  </div>
+</div>
+
+<div id="pending-hint">double click to apply changes</div>
+
+<div id="bottom-controls">
+  <label for="speed">speed</label>
+  <input type="range" id="speed" min="0" max="80" step="1" value="4"
+    style="width:110px; accent-color:#9b6dff; cursor:pointer; vertical-align:middle;">
+  <span class="ctrl-val" id="speedval">0.20x</span>
+</div>
+
+<div id="hint">drag to rotate &nbsp;|&nbsp; scroll to zoom &nbsp;|&nbsp; double click to reset</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
