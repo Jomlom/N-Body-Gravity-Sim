@@ -178,16 +178,87 @@ canvas.addEventListener('dblclick', () => {
   pendingReset = false
 })
 
-// touch
-let t0x=0,t0y=0
-canvas.addEventListener('touchstart', e=>{ drag=true; t0x=e.touches[0].clientX; t0y=e.touches[0].clientY; e.preventDefault() },{ passive:false })
-canvas.addEventListener('touchend',   ()=>drag=false)
-canvas.addEventListener('touchmove',  e=>{
-  if(!drag) return
-  rotYVal+=(e.touches[0].clientX-t0x)*0.005; t0x=e.touches[0].clientX
-  rotXVal+=(e.touches[0].clientY-t0y)*0.005; t0y=e.touches[0].clientY
+// detect mobile once
+const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0)
+
+// update hint text based on device (inline script already set these, this is a fallback)
+if (isMobile) {
+  document.getElementById('hint').textContent = 'drag to rotate  |  pinch to zoom  |  double tap to reset'
+  document.getElementById('pending-hint').textContent = 'double tap to apply changes'
+}
+
+// touch — single finger rotate, two finger pinch zoom, double tap reset
+let t0x=0, t0y=0
+let lastTapTime = 0
+let pinchDist0 = null
+
+function getTouchDist(e) {
+  const dx = e.touches[0].clientX - e.touches[1].clientX
+  const dy = e.touches[0].clientY - e.touches[1].clientY
+  return Math.sqrt(dx*dx + dy*dy)
+}
+
+canvas.addEventListener('touchstart', e => {
   e.preventDefault()
-},{ passive:false })
+  if (e.touches.length === 2) {
+    // starting a pinch — stop drag rotate
+    drag = false
+    pinchDist0 = getTouchDist(e)
+  } else if (e.touches.length === 1) {
+    pinchDist0 = null
+    drag = true
+    t0x = e.touches[0].clientX
+    t0y = e.touches[0].clientY
+
+    // double tap detection
+    const now = Date.now()
+    if (now - lastTapTime < 300) {
+      // fire the same logic as dblclick
+      if (!fadingOut) {
+        if (pendingCfg.N !== activeCfg.N) {
+          activeCfg = pendingCfg
+          N = activeCfg.N; TW = activeCfg.TW; TH = activeCfg.TH
+          renderer = initRenderer(gl, N, TW, TH, W, H, PX_SCALE, DT, SOFT2, G)
+          document.getElementById('bodycount').textContent = N.toLocaleString()
+        }
+        if (pendingHue !== null) {
+          theme.hueBase = pendingHue
+        } else {
+          theme.hueBase = randomVividHue()
+        }
+        appliedHue = pendingHue
+        settingsDirty = false
+        hint.style.opacity = '0'
+        fadingOut    = true
+        sfFadingOut  = true
+        pendingReset = false
+      }
+      lastTapTime = 0
+    } else {
+      lastTapTime = now
+    }
+  }
+}, { passive: false })
+
+canvas.addEventListener('touchend', e => {
+  if (e.touches.length < 2) pinchDist0 = null
+  if (e.touches.length === 0) drag = false
+}, { passive: false })
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault()
+  if (e.touches.length === 2 && pinchDist0 !== null) {
+    // pinch zoom
+    const dist = getTouchDist(e)
+    const scale = dist / pinchDist0
+    zoom = Math.max(0.05, Math.min(8.0, zoom * scale))
+    pinchDist0 = dist
+  } else if (e.touches.length === 1 && drag) {
+    // single finger rotate
+    rotYVal += (e.touches[0].clientX - t0x) * 0.005; t0x = e.touches[0].clientX
+    rotXVal += (e.touches[0].clientY - t0y) * 0.005; t0y = e.touches[0].clientY
+  }
+}, { passive: false })
 
 // live resize, only recreates screen targets, galaxy state is unaffected
 window.addEventListener('resize', () => {

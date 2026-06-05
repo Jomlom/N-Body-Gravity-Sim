@@ -103,6 +103,12 @@ body { font-family:monospace; font-size:0.68rem; letter-spacing:0.07em; }
 </div>
 
 <div id="hint">drag to rotate &nbsp;|&nbsp; scroll to zoom &nbsp;|&nbsp; double click to reset</div>
+<script>
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    document.getElementById('hint').textContent = 'drag to rotate  |  pinch to zoom  |  double tap to reset'
+    document.getElementById('pending-hint').textContent = 'double tap to apply changes'
+  }
+</script>
 
 <script type="module" src="main.js"></script>
 </body>
