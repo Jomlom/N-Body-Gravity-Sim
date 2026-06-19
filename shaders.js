@@ -141,9 +141,11 @@ void main(){
   vec3 b  = texture(u_bloom, v_uv).rgb;
   float partLum = dot(s + b, vec3(0.299, 0.587, 0.114));
   float suppress = 1.0 / (1.0 + partLum * 12.0);
-  vec3 col = sf * suppress + s + b * 0.55;
-  col = col / (col + 0.5);
-  col = pow(col, vec3(0.92));
+  vec3 col = sf * suppress + s + b * 0.68;
+  col = col / (col + 0.44);
+  col = pow(col, vec3(0.90));
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(lum), col, 1.08);
   o = vec4(col * u_alpha, 1.0);
 }`
 

@@ -85,11 +85,14 @@ export function makeGalaxy(N, SOFT2, G) {
   const cs = Math.cos(SLANT), ss = Math.sin(SLANT)
 
   // theme colours computed once outside the loop
-  const [hr, hg, hb]     = hslToRgb(theme.hueBase, 90, 58)
-  const [lr, lg, lb]     = hslToRgb(theme.hueBase, 60, 82)
-  const [a1r, a1g, a1b]  = hslToRgb((theme.hueBase + 120) % 360, 85, 65)
-  const [a2r, a2g, a2b]  = hslToRgb((theme.hueBase + 210) % 360, 80, 60)
-  const [a3r, a3g, a3b]  = hslToRgb((theme.hueBase +  60) % 360, 75, 70)
+  const [hr, hg, hb]     = hslToRgb(theme.hueBase, 95, 48)
+  const [lr, lg, lb]     = hslToRgb(theme.hueBase, 75, 68)
+  const [a1r, a1g, a1b]  = hslToRgb((theme.hueBase + 120) % 360, 90, 55)
+  const [a2r, a2g, a2b]  = hslToRgb((theme.hueBase + 210) % 360, 88, 52)
+  const [a3r, a3g, a3b]  = hslToRgb((theme.hueBase +  60) % 360, 85, 60)
+
+  const hotHue = (theme.hueBase - 30 + 360) % 360
+  const [xr, xg, xb] = hslToRgb(hotHue, 100, 62)
 
   for (let i = 1; i < N; i++) {
     let rC, thetaFinal, clumpDensity = 0
@@ -160,7 +163,6 @@ export function makeGalaxy(N, SOFT2, G) {
     // render size from log normal so most stars are small with occasional larger ones
     const logSz     = randn(1.0, 0.5)
     const renderSize = Math.max(0.4, Math.min(5.0, Math.exp(logSz) * 0.52))
-    col[i*4+0] = renderSize
 
     const radT     = Math.min(rC / 2.5, 1.0)
     const sc       = () => (Math.random() - 0.5) * 0.10
@@ -169,17 +171,16 @@ export function makeGalaxy(N, SOFT2, G) {
 
     if (isHalo) {
       // old halo stars dimly tinted toward the theme colour
-      cr = hr * 0.55 + 0.25 + sc()
-      cg = hg * 0.45 + 0.18 + sc()
-      cb = hb * 0.40 + 0.10 + sc()
+      cr = hr * 0.60 + 0.15 + sc()
+      cg = hg * 0.55 + 0.10 + sc()
+      cb = hb * 0.50 + 0.08 + sc()
     } else if (rC < 0.5) {
-      // bulge blends theme colour with warm white
-      cr = hr * 0.7 + 0.30 + sc()
-      cg = hg * 0.7 + 0.28 + sc()
-      cb = hb * 0.7 + 0.20 + sc()
+      cr = hr * 0.85 + 0.15 + sc()
+      cg = hg * 0.85 + 0.12 + sc()
+      cb = hb * 0.85 + 0.10 + sc()
     } else {
       // disc interpolates between muted theme colour and lighter version based on clump density
-      const fade  = 1.0 - radT * 0.18
+      const fade  = 1.0 - radT * 0.12
       cr = hr * fade + (lr - hr * fade) * clumpDensity + sc()
       cg = hg * fade + (lg - hg * fade) * clumpDensity + sc()
       cb = hb * fade + (lb - hb * fade) * clumpDensity + sc()
@@ -192,10 +193,24 @@ export function makeGalaxy(N, SOFT2, G) {
       else if (specRoll < 0.074) { cr=0.95+sc(); cg=0.90+sc(); cb=0.70+sc() }
     }
 
-    const bScale = 0.46 + renderSize * 0.10
-    col[i*4+1] = Math.max(0, cr) * bScale
-    col[i*4+2] = Math.max(0, cg) * bScale
-    col[i*4+3] = Math.max(0, cb) * bScale
+    // two-zone core 'heating' keyed to the galaxy colour
+    const warmT  = Math.max(0, 1 - rC / 0.55)
+    const whiteT = Math.max(0, 1 - rC / 0.15)
+    // pull toward hot hue colour across the warm zone
+    cr = cr + (xr - cr) * warmT * 0.75
+    cg = cg + (xg - cg) * warmT * 0.75
+    cb = cb + (xb - cb) * warmT * 0.75
+    // then bleach to white only in the very centre
+    cr = cr + (1.0 - cr) * whiteT
+    cg = cg + (1.0 - cg) * whiteT
+    cb = cb + (1.0 - cb) * whiteT
+    // boost particle size at centre for stronger bloom glow
+    const coreBoom = 1 + warmT * 2.0 + whiteT * 2.5
+    const bs = (0.90 + renderSize * 0.14) * coreBoom
+    col[i*4+0] = renderSize * coreBoom
+    col[i*4+1] = Math.max(0, cr) * bs
+    col[i*4+2] = Math.max(0, cg) * bs
+    col[i*4+3] = Math.max(0, cb) * bs
   }
 
   return { pos, vel, col }

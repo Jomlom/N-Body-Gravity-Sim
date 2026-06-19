@@ -1,5 +1,4 @@
 // main
-// entry point, ties everything together
 // settings, camera state, input handlers, tick loop
 
 import { initRenderer } from './renderer.js'
